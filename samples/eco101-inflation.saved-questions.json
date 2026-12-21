@@ -1,0 +1,251 @@
+{
+  "_about": "Saved questions for the sample lecture, in the same shape the model returns. Demo mode (no AI key set) replays these so the checks, the picking, the marking and the mastery tracking can be tried without an AI key. The last three are flawed on purpose, to show the checks throwing them out.",
+  "questions": [
+    {
+      "type": "multiple_choice",
+      "prompt": "Which of these best describes inflation, as defined in the lecture?",
+      "options": [
+        "A sustained rise in the general price level of goods and services over a period of time",
+        "A rise in the price of one good after a bad harvest",
+        "A one-time jump in prices that then stops",
+        "A fall in the value of the naira against the dollar"
+      ],
+      "answer_index": 0,
+      "model_answer": "",
+      "key_points": [],
+      "explanation": "Inflation must be general (across the economy) and sustained (prices keep rising).",
+      "topic": "Definition of inflation",
+      "difficulty": "recall",
+      "source_id": "t2",
+      "evidence": "Inflation is a sustained rise in the general price level of goods and services in an economy over a period of time"
+    },
+    {
+      "type": "true_false",
+      "prompt": "If only the price of tomatoes rises because of a bad harvest, that is inflation.",
+      "options": ["True", "False"],
+      "answer_index": 1,
+      "model_answer": "",
+      "key_points": [],
+      "explanation": "A rise in one item's price is a relative price change, not a rise in the general price level.",
+      "topic": "Definition of inflation",
+      "difficulty": "understand",
+      "source_id": "t2",
+      "evidence": "If only tomatoes go up because of a bad harvest, that is a relative price change"
+    },
+    {
+      "type": "short_answer",
+      "prompt": "Your allowance stays the same while prices double. What happens to your real income, and why?",
+      "options": [],
+      "answer_index": -1,
+      "model_answer": "Your real income halves, because each naira now buys fewer goods: the purchasing power of money has fallen.",
+      "key_points": ["real income falls", "money buys fewer goods (purchasing power falls)"],
+      "explanation": "Money income is unchanged, but it buys half as much, so real income falls.",
+      "topic": "Purchasing power",
+      "difficulty": "apply",
+      "source_id": "t3",
+      "evidence": "Your money income is the same, but your real income has fallen"
+    },
+    {
+      "type": "multiple_choice",
+      "prompt": "In the Consumer Price Index, what is the index set to in the base year?",
+      "options": ["100", "0", "1", "1,000"],
+      "answer_index": 0,
+      "model_answer": "",
+      "key_points": [],
+      "explanation": "The base year is the year other years are compared against, and its index is set to 100.",
+      "topic": "Measuring inflation (CPI)",
+      "difficulty": "recall",
+      "source_id": "t4",
+      "evidence": "The year we compare against is called the base year, and the index in the base year is set to 100"
+    },
+    {
+      "type": "multiple_choice",
+      "prompt": "The CPI was 200 last year and is 230 this year. What is the inflation rate?",
+      "options": ["15 percent", "13 percent", "30 percent", "23 percent"],
+      "answer_index": 0,
+      "model_answer": "",
+      "key_points": [],
+      "explanation": "(230 - 200) / 200 x 100 = 15 percent. Divide by the old value, not the new one.",
+      "topic": "Measuring inflation (CPI)",
+      "difficulty": "apply",
+      "source_id": "t5",
+      "evidence": "Divide 30 by the old value, 200, and multiply by 100. That gives 15 percent"
+    },
+    {
+      "type": "multiple_choice",
+      "prompt": "Government spending rises sharply and people want to buy more than firms can supply. Which type of inflation is this?",
+      "options": ["Demand-pull inflation", "Cost-push inflation", "Hyperinflation", "Imported deflation"],
+      "answer_index": 0,
+      "model_answer": "",
+      "key_points": [],
+      "explanation": "Demand-pull inflation happens when aggregate demand grows faster than the economy's ability to produce.",
+      "topic": "Causes of inflation",
+      "difficulty": "apply",
+      "source_id": "t6",
+      "evidence": "This happens when aggregate demand grows faster than the economy's ability to produce"
+    },
+    {
+      "type": "short_answer",
+      "prompt": "Explain how a rise in the price of diesel can cause cost-push inflation.",
+      "options": [],
+      "answer_index": -1,
+      "model_answer": "Diesel is a cost of production for transport, bakeries and factories. When it rises, their costs rise and they pass them on to buyers as higher prices.",
+      "key_points": ["cost of production rises", "firms pass the cost to buyers as higher prices"],
+      "explanation": "Cost-push inflation comes from the supply side: higher costs are passed on as higher prices.",
+      "topic": "Causes of inflation",
+      "difficulty": "understand",
+      "source_id": "t7",
+      "evidence": "When the cost of production rises, firms pass the cost to buyers as higher prices"
+    },
+    {
+      "type": "true_false",
+      "prompt": "When the naira loses value against the dollar, imported raw materials become cheaper, which lowers costs.",
+      "options": ["True", "False"],
+      "answer_index": 1,
+      "model_answer": "",
+      "key_points": [],
+      "explanation": "A weaker naira makes imported raw materials cost more, which pushes costs up.",
+      "topic": "Causes of inflation",
+      "difficulty": "understand",
+      "source_id": "t7",
+      "evidence": "when the naira loses value against the dollar, imported raw materials cost more"
+    },
+    {
+      "type": "multiple_choice",
+      "prompt": "In the quantity theory equation MV = PT, what does V stand for?",
+      "options": [
+        "The velocity of circulation: how many times a naira changes hands",
+        "The value of all goods produced",
+        "The volume of transactions",
+        "The variable cost of production"
+      ],
+      "answer_index": 0,
+      "model_answer": "",
+      "key_points": [],
+      "explanation": "V is the velocity of circulation. T, not V, is the volume of transactions.",
+      "topic": "Quantity theory of money",
+      "difficulty": "recall",
+      "source_id": "t8",
+      "evidence": "V is the velocity of circulation, how many times a naira changes hands"
+    },
+    {
+      "type": "multiple_choice",
+      "prompt": "A pensioner's monthly pension stays the same while prices rise by 20 percent. What happens to the pensioner?",
+      "options": [
+        "They are worse off, because their fixed income buys less",
+        "They are better off, because prices are higher",
+        "Nothing changes, because their pension is the same",
+        "They gain, like a borrower does"
+      ],
+      "answer_index": 0,
+      "model_answer": "",
+      "key_points": [],
+      "explanation": "People on fixed incomes lose because their income buys less every month.",
+      "topic": "Effects of inflation",
+      "difficulty": "apply",
+      "source_id": "t9",
+      "evidence": "People on fixed incomes, like pensioners and salary earners whose pay is not increased, lose"
+    },
+    {
+      "type": "multiple_choice",
+      "prompt": "According to the lecture, who can gain from inflation?",
+      "options": ["Borrowers", "Lenders", "Savers", "Pensioners"],
+      "answer_index": 0,
+      "model_answer": "",
+      "key_points": [],
+      "explanation": "Borrowers repay with money worth less than the money they borrowed.",
+      "topic": "Effects of inflation",
+      "difficulty": "recall",
+      "source_id": "t10",
+      "evidence": "Borrowers can gain, because they repay the loan with money that is worth less than the money they borrowed"
+    },
+    {
+      "type": "true_false",
+      "prompt": "Hyperinflation is often taken as prices rising more than 50 percent in a single month.",
+      "options": ["True", "False"],
+      "answer_index": 0,
+      "model_answer": "",
+      "key_points": [],
+      "explanation": "That is the usual threshold given in the lecture.",
+      "topic": "Hyperinflation",
+      "difficulty": "recall",
+      "source_id": "t11",
+      "evidence": "often taken as more than 50 percent in a single month"
+    },
+    {
+      "type": "multiple_choice",
+      "prompt": "How does raising the central bank's policy interest rate help bring inflation down?",
+      "options": [
+        "Borrowing gets more expensive, so people and firms spend less and demand falls",
+        "It prints more money so prices fall",
+        "It makes imported raw materials cheaper",
+        "It raises government spending"
+      ],
+      "answer_index": 0,
+      "model_answer": "",
+      "key_points": [],
+      "explanation": "A higher policy rate makes borrowing more expensive, which lowers spending and aggregate demand.",
+      "topic": "Controlling inflation",
+      "difficulty": "understand",
+      "source_id": "t12",
+      "evidence": "It can raise its policy interest rate, which makes borrowing more expensive"
+    },
+    {
+      "type": "short_answer",
+      "prompt": "Why do monetary and fiscal policy work better against demand-pull inflation than cost-push inflation?",
+      "options": [],
+      "answer_index": -1,
+      "model_answer": "They work by lowering aggregate demand, which is the cause of demand-pull inflation. Cost-push inflation comes from rising production costs, so it needs supply-side fixes like better power and transport.",
+      "key_points": ["they reduce aggregate demand", "cost-push needs supply-side fixes"],
+      "explanation": "The lecture says these tools work best against demand-pull inflation, and cost-push needs supply-side answers.",
+      "topic": "Controlling inflation",
+      "difficulty": "understand",
+      "source_id": "t13",
+      "evidence": "Note that these tools work best against demand-pull inflation"
+    },
+    {
+      "type": "multiple_choice",
+      "prompt": "Which of these is a cause of inflation?",
+      "options": ["Demand-pull", "Cost-push", "Printing money", "All of the above"],
+      "answer_index": 3,
+      "model_answer": "",
+      "key_points": [],
+      "explanation": "Flawed on purpose: uses all of the above.",
+      "topic": "Causes of inflation",
+      "difficulty": "recall",
+      "source_id": "t6",
+      "evidence": "Economists group them into two main types"
+    },
+    {
+      "type": "true_false",
+      "prompt": "The lecturer said Nigeria's inflation rate last year was 33 percent.",
+      "options": ["True", "False"],
+      "answer_index": 0,
+      "model_answer": "",
+      "key_points": [],
+      "explanation": "Flawed on purpose: the lecture never says this, so its quote can't be found.",
+      "topic": "Measuring inflation (CPI)",
+      "difficulty": "recall",
+      "source_id": "t5",
+      "evidence": "Nigeria's inflation rate last year was 33 percent according to the bureau"
+    },
+    {
+      "type": "multiple_choice",
+      "prompt": "Which of these describes inflation, as defined in the lecture?",
+      "options": [
+        "A sustained rise in the general price level over time",
+        "A rise in one good's price",
+        "A one-off jump in prices",
+        "A fall in interest rates"
+      ],
+      "answer_index": 0,
+      "model_answer": "",
+      "key_points": [],
+      "explanation": "Flawed on purpose: repeats the first question.",
+      "topic": "Definition of inflation",
+      "difficulty": "recall",
+      "source_id": "t2",
+      "evidence": "Inflation is a sustained rise in the general price level"
+    }
+  ]
+}

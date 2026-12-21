@@ -1,0 +1,31 @@
+Part starting at 0:00
+
+[0:00] Good morning everybody. Settle down, settle down. This is ECO 101, Introduction to Economics, and today we begin the topic of inflation. Last week we finished national income, so today we look at what happens to prices across the whole economy, not the price of one good.
+
+[0:40] So what is inflation? Inflation is a sustained rise in the general price level of goods and services in an economy over a period of time. Write that down. Two words matter there. General, because one item getting costly is not inflation. If only tomatoes go up because of a bad harvest, that is a relative price change. And sustained, because a one-time jump that stops is not inflation either. Prices must keep rising.
+
+[2:15] When the general price level rises, each naira buys fewer goods than before. We say the purchasing power of money falls. If your allowance stays at twenty thousand naira and prices double, you can only buy half of what you bought before. Your money income is the same, but your real income has fallen.
+
+[3:30] How do we measure inflation? The most common measure is the Consumer Price Index, the CPI. The statistics office picks a basket of goods and services that a typical household buys, things like food, transport, rent, school fees, and it records the cost of that same basket every month. The year we compare against is called the base year, and the index in the base year is set to 100.
+
+[5:10] The inflation rate is the percentage change in the price index from one period to the next. Let us do an example. Suppose the CPI was 200 last year and it is 230 this year. The change is 30. Divide 30 by the old value, 200, and multiply by 100. That gives 15 percent. So the inflation rate is 15 percent. Always divide by the old value, not the new one. Many of you made that mistake in the last test.
+
+[7:00] Now, the causes. Economists group them into two main types. The first is demand-pull inflation. This happens when aggregate demand grows faster than the economy's ability to produce. Too much money chasing too few goods. For example, if government spending rises sharply, or a lot of new money enters the economy, people want to buy more than firms can supply, so sellers raise prices.
+
+[8:45] The second type is cost-push inflation. Here the push comes from the supply side. When the cost of production rises, firms pass the cost to buyers as higher prices. If the price of diesel goes up, the bus driver, the baker and the factory all pay more to run, and they all raise their prices. A rise in wages that is faster than the rise in productivity can do the same thing. And when the naira loses value against the dollar, imported raw materials cost more, which also pushes costs up.
+
+Part starting at 10:30
+
+[0:00] Before the break someone asked me whether printing money causes inflation. The quantity theory of money says yes, in the long run. Its equation is MV equals PT. M is the money supply, V is the velocity of circulation, how many times a naira changes hands, P is the price level and T is the volume of transactions. If V and T stay roughly the same, an increase in M leads to a proportional increase in P. Double the money supply and, in the long run, prices roughly double.
+
+[2:10] Next, the effects of inflation. Inflation does not hurt everybody the same way. People on fixed incomes, like pensioners and salary earners whose pay is not increased, lose because their income buys less every month. Savers lose when the interest rate on their savings is lower than the inflation rate, because the real value of their savings falls.
+
+[3:20] Who gains? Borrowers can gain, because they repay the loan with money that is worth less than the money they borrowed. Lenders lose for the same reason. This is why lenders ask for higher interest rates when they expect inflation. Inflation also hurts exports, because when local prices rise faster than prices abroad, our goods become more expensive for foreign buyers.
+
+[4:40] There is also something called hyperinflation. That is when prices rise extremely fast, often taken as more than 50 percent in a single month. Money loses value so quickly that people stop wanting to hold it, and they turn to barter or foreign currency.
+
+[5:30] Finally, how is inflation controlled? The central bank uses monetary policy. It can raise its policy interest rate, which makes borrowing more expensive, so people and firms borrow and spend less, and demand falls. It can also sell government securities in open market operations, which takes money out of circulation, or raise the cash reserve ratio, so banks have less money to lend.
+
+[7:10] The government uses fiscal policy. It can reduce its own spending or increase taxes, which lowers aggregate demand. Note that these tools work best against demand-pull inflation. For cost-push inflation, the answer is often on the supply side, for example improving power supply or transport so that it costs less to produce.
+
+[8:20] For next class, read the chapter on unemployment, and work out this question at home: if the CPI moves from 150 to 180, what is the inflation rate? We will mark it together on Thursday. That is all for today.
