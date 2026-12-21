@@ -1,0 +1,54 @@
+import { createServer, type Server } from "node:http";
+import type { AddressInfo } from "node:net";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { createApp } from "../src/server.js";
+import { FakeLlm, SAMPLE_TRANSCRIPT, SAVED } from "./helpers.js";
+
+let server: Server;
+let base: string;
+beforeAll(async () => {
+  server = createServer(createApp({ llm: new FakeLlm([SAVED]) }));
+  await new Promise<void>((r) => server.listen(0, r));
+  base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+});
+afterAll(() => server.close());
+
+const post = (path: string, body: unknown) =>
+  fetch(base + path, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+
+describe("HTTP API", () => {
+  it("makes a quiz, marks it, tracks mastery and builds a drill", async () => {
+    const made = await post("/api/quizzes", { title: "ECO 101: Inflation", transcript: SAMPLE_TRANSCRIPT, count: 8 });
+    expect(made.status).toBe(201);
+    const quiz = (await made.json()) as { id: string; questions: Array<{ id: string; type: string; options?: string[] }>; rejectedCount: number };
+    expect(quiz.questions).toHaveLength(8);
+    expect(quiz.rejectedCount).toBe(3);
+
+    const answers = Object.fromEntries(quiz.questions.map((q) => [q.id, q.type === "short_answer" ? "no idea" : 0]));
+    const marked = await post(`/api/quizzes/${quiz.id}/answers`, { studentId: "ada-1", answers, style: "simple" });
+    expect(marked.status).toBe(200);
+    const result = (await marked.json()) as { review: { outOf: number; revisit: unknown[] }; mastery: unknown[]; marks: Array<{ reference: { label: string } }> };
+    expect(result.review.outOf).toBe(8);
+    expect(result.marks[0]!.reference.label).toMatch(/^Listen again at/);
+    expect(result.mastery.length).toBeGreaterThan(0);
+
+    const m = await fetch(`${base}/api/students/ada-1/mastery`);
+    expect(((await m.json()) as { mastery: unknown[] }).mastery.length).toBeGreaterThan(0);
+
+    const drill = await post(`/api/quizzes/${quiz.id}/drill`, { studentId: "ada-1" });
+    expect(drill.status).toBe(201);
+  });
+
+  it("answers clearly on a bad request or an old quiz", async () => {
+    expect((await post("/api/quizzes", { transcript: "" })).status).toBe(400);
+    expect((await post("/api/quizzes/nope/answers", {})).status).toBe(404);
+    const bad = await fetch(base + "/api/quizzes", { method: "POST", body: "not json" });
+    expect(bad.status).toBe(400);
+  });
+
+  it("serves the sample lecture and refuses paths outside the demo folder", async () => {
+    const sample = (await (await fetch(base + "/api/sample")).json()) as { transcript: string };
+    expect(sample.transcript).toContain("ECO 101");
+    expect((await fetch(base + "/../package.json")).status).toBe(404);
+  });
+});
