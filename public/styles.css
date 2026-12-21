@@ -1,0 +1,42 @@
+:root {
+  --green: #1fbf75;
+  --ink: #111;
+  --muted: #5b5f66;
+  --line: #e3e5e8;
+  --bg: #f6f7f8;
+  --bad: #c0392b;
+  --mid: #b7791f;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  color: var(--ink);
+  background: var(--bg);
+}
+body { margin: 0 auto; max-width: 680px; padding: 16px; line-height: 1.45; }
+header h1 { margin: 8px 0 4px; font-size: 1.6rem; }
+.sub, .muted { color: var(--muted); }
+.mode { background: #fff6dd; border: 1px solid #f0d68a; padding: 8px 10px; font-size: .9rem; }
+.card { background: #fff; border: 1px solid var(--line); padding: 16px; margin: 12px 0; }
+label { display: block; font-weight: 600; margin: 10px 0 4px; }
+.row label { display: inline-block; margin-right: 16px; }
+input, textarea, select { width: 100%; box-sizing: border-box; font: inherit; padding: 8px; border: 1px solid var(--line); background: #fff; }
+.row select { width: auto; margin-left: 6px; }
+button { font: inherit; font-weight: 600; padding: 10px 16px; margin: 12px 8px 0 0; border: 1px solid var(--ink); background: var(--green); color: var(--ink); cursor: pointer; }
+button.ghost { background: #fff; }
+button:disabled { opacity: .5; cursor: wait; }
+.error { color: var(--bad); }
+.q { background: #fff; border: 1px solid var(--line); padding: 14px 16px; margin: 12px 0; }
+.q .tag { font-size: .75rem; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+.q p { margin: 6px 0 10px; font-weight: 600; }
+.q label { font-weight: 400; display: flex; gap: 8px; align-items: flex-start; margin: 6px 0; }
+.q label input { width: auto; margin-top: 4px; }
+.q.right { border-left: 4px solid var(--green); }
+.q.half { border-left: 4px solid var(--mid); }
+.q.wrong { border-left: 4px solid var(--bad); }
+.feedback { margin-top: 8px; }
+.evidence { font-style: italic; color: var(--muted); margin-top: 6px; }
+.chip { display: inline-block; border: 1px solid var(--ink); padding: 2px 8px; margin-top: 6px; font-size: .85rem; }
+.score .big { font-size: 2.6rem; font-weight: 800; }
+.revisit, .topics { list-style: none; padding: 0; margin: 0; }
+.revisit li, .topics li { padding: 6px 0; border-bottom: 1px solid var(--line); }
+.bar { height: 6px; background: var(--line); margin-top: 4px; }
+.bar span { display: block; height: 100%; background: var(--green); }
+footer { margin: 24px 0; font-size: .85rem; }

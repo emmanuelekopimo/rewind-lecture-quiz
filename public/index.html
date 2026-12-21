@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Rewind: lecture quizzes</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <header>
+    <h1>Lecture quizzes</h1>
+    <p class="sub">Turn a recorded lecture into a practice quiz, then go back to the moment you missed.</p>
+    <p id="mode" class="mode" hidden></p>
+  </header>
+
+  <main>
+    <section id="setup" class="card">
+      <label for="title">Lecture title</label>
+      <input id="title" placeholder="ECO 101: Inflation">
+      <label for="transcript">Timed transcript or notes</label>
+      <textarea id="transcript" rows="10" placeholder="[0:00] Good morning everybody..."></textarea>
+      <div class="row">
+        <button id="sample" class="ghost" type="button">Use the sample lecture</button>
+      </div>
+      <div class="row">
+        <label>Questions
+          <select id="count"><option>5</option><option>8</option><option selected>10</option><option>15</option></select>
+        </label>
+        <label>Feedback in
+          <select id="style">
+            <option value="standard">English</option>
+            <option value="simple">Simple English</option>
+            <option value="pidgin">Pidgin</option>
+          </select>
+        </label>
+      </div>
+      <button id="make" type="button">Make my quiz</button>
+      <p id="setup-error" class="error" role="alert"></p>
+    </section>
+
+    <section id="quiz" hidden>
+      <h2 id="quiz-title"></h2>
+      <p id="quiz-meta" class="muted"></p>
+      <form id="quiz-form"></form>
+      <button id="submit" type="button">Mark my answers</button>
+      <p id="quiz-error" class="error" role="alert"></p>
+    </section>
+
+    <section id="results" hidden>
+      <div class="card score">
+        <div id="percent" class="big"></div>
+        <div id="score-line" class="muted"></div>
+      </div>
+      <div class="card">
+        <h3>Go back to</h3>
+        <ul id="revisit" class="revisit"></ul>
+      </div>
+      <div class="card">
+        <h3>Your topics</h3>
+        <ul id="topics" class="topics"></ul>
+      </div>
+      <div id="marked"></div>
+      <div class="row">
+        <button id="drill" type="button">Practise my weak topics</button>
+        <button id="restart" class="ghost" type="button">New lecture</button>
+      </div>
+    </section>
+  </main>
+
+  <footer class="muted">Questions are checked against your lecture before you see them.</footer>
+  <script src="/app.js" type="module"></script>
+</body>
+</html>
