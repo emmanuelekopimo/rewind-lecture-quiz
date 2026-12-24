@@ -1,5 +1,5 @@
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { dirname, extname, join, normalize as normalizePath } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -64,6 +64,10 @@ export function createApp(options: AppOptions) {
   const lectures = new Map<string, StoredLecture>();
   const quizLimiter = new RateLimiter(20, 60_000);
   const audioLimiter = new RateLimiter(40, 60_000);
+  // The same audio or transcript gives the same answer, so the sample lecture
+  // (and a student retrying) costs one AI call, not one per visit.
+  const transcriptCache = new LruCache<string>(200);
+  const outlineCache = new LruCache<LectureOutline>(200);
 
   const saveLecture = (lecture: StoredLecture) => {
     lectures.set(lecture.id, lecture);
@@ -91,8 +95,14 @@ export function createApp(options: AppOptions) {
         const seconds = wavSeconds(audio);
         if (seconds === null) throw new BadRequest("Send the recording as WAV audio.");
         if (seconds > MAX_PART_SECONDS) throw new BadRequest("That piece of the recording is too long.");
-        const text = await options.llm.audio({ audio: audio.toString("base64"), format: "wav", prompt: TRANSCRIBE_PROMPT });
-        return send(res, 200, { text: text === "NO_SPEECH" ? "" : text });
+        const key = sha256(audio);
+        let text = transcriptCache.get(key);
+        if (text === undefined) {
+          const answer = await options.llm.audio({ audio: audio.toString("base64"), format: "wav", prompt: TRANSCRIBE_PROMPT });
+          text = answer === "NO_SPEECH" ? "" : answer;
+          transcriptCache.set(key, text);
+        }
+        return send(res, 200, { text });
       }
 
       // A lecture's transcript or notes in, its topics out.
@@ -105,7 +115,12 @@ export function createApp(options: AppOptions) {
         }
         const chunks = chunkMaterial(material);
         if (chunks.length === 0) throw new BadRequest("We couldn't hear any teaching in that recording.");
-        const outline = await extractTopics(chunks, options.llm, material.title?.trim() || "Your lecture");
+        const outlineKey = sha256(Buffer.from(JSON.stringify([material.title ?? "", material.transcript ?? "", material.notes ?? ""])));
+        let outline = outlineCache.get(outlineKey);
+        if (!outline) {
+          outline = await extractTopics(chunks, options.llm, material.title?.trim() || "Your lecture");
+          outlineCache.set(outlineKey, outline);
+        }
         const lecture: StoredLecture = { id: randomUUID(), material: { ...material, title: material.title?.trim() || outline.title }, chunks, outline };
         saveLecture(lecture);
         return send(res, 201, {
@@ -195,6 +210,26 @@ export function createApp(options: AppOptions) {
 }
 
 class BadRequest extends Error {}
+
+const sha256 = (data: Buffer) => createHash("sha256").update(data).digest("hex");
+
+class LruCache<T> {
+  private readonly map = new Map<string, T>();
+  constructor(private readonly limit: number) {}
+  get(key: string): T | undefined {
+    const value = this.map.get(key);
+    if (value !== undefined) {
+      this.map.delete(key);
+      this.map.set(key, value);
+    }
+    return value;
+  }
+  set(key: string, value: T): void {
+    this.map.delete(key);
+    this.map.set(key, value);
+    while (this.map.size > this.limit) this.map.delete(this.map.keys().next().value!);
+  }
+}
 
 function isSample(material: LectureMaterial, sample: string | undefined): boolean {
   return !!sample && !!material.transcript && normalize(material.transcript) === normalize(sample);

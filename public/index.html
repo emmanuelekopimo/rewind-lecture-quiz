@@ -3,71 +3,260 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Rewind: lecture quizzes</title>
+  <title>Rewind: get quizzed on what your lecturer actually said</title>
+  <meta name="description" content="Record a lecture, pick the topics, and get a quiz checked against what was said. Every wrong answer plays back the moment you missed.">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/styles.css">
 </head>
 <body>
-  <header>
-    <h1>Lecture quizzes</h1>
-    <p class="sub">Turn a recorded lecture into a practice quiz, then go back to the moment you missed.</p>
-    <p id="mode" class="mode" hidden></p>
-  </header>
+  <nav class="nav">
+    <a class="brand" href="#" data-go="home" aria-label="Rewind home">
+      <span class="mark">R</span><span class="brand-name">Rewind <em>Lecture Quiz</em></span>
+    </a>
+    <div class="nav-links">
+      <a href="#how" data-scroll="how">How it works</a>
+      <a href="#trust" data-scroll="trust">Why trust it</a>
+      <button class="btn btn-small" data-go="add">Try it</button>
+    </div>
+  </nav>
 
-  <main>
-    <section id="setup" class="card">
-      <label for="title">Lecture title</label>
-      <input id="title" placeholder="ECO 101: Inflation">
-      <label for="transcript">Timed transcript or notes</label>
-      <textarea id="transcript" rows="10" placeholder="[0:00] Good morning everybody..."></textarea>
-      <div class="row">
-        <button id="sample" class="ghost" type="button">Use the sample lecture</button>
+  <!-- LANDING -->
+  <main id="home" class="screen">
+    <section class="hero">
+      <div class="hero-copy">
+        <p class="eyebrow"><span class="dot"></span> AI + Education · ForgeHacks December 2026</p>
+        <h1>Record the lecture.<br>Get quizzed on what was <span class="hl">actually said</span>.</h1>
+        <p class="lede">In crowded halls, students miss things and find out in the exam. Rewind turns a lecture recording into a quiz that quotes the lecture, and every wrong answer plays back the exact moment you missed.</p>
+        <div class="cta">
+          <button class="btn btn-primary btn-big" data-go="sample"><i data-lucide="play"></i> Try a sample lecture</button>
+          <button class="btn btn-big" data-go="add"><i data-lucide="mic"></i> Record or upload yours</button>
+        </div>
+        <p class="fine">No sign-up. Recordings up to 20 minutes. Feedback in English, simple English or Pidgin.</p>
       </div>
-      <div class="row">
-        <label>Questions
-          <select id="count"><option>5</option><option>8</option><option selected>10</option><option>15</option></select>
-        </label>
-        <label>Feedback in
-          <select id="style">
-            <option value="standard">English</option>
-            <option value="simple">Simple English</option>
-            <option value="pidgin">Pidgin</option>
-          </select>
-        </label>
+      <div class="hero-demo" aria-hidden="true">
+        <div class="phone">
+          <div class="phone-top"><span>ECO 101 · Inflation</span><span class="pill">7 / 10</span></div>
+          <div class="bar"><span style="width:70%"></span></div>
+          <p class="q-tag">Causes of inflation · apply</p>
+          <p class="q-text">The price of diesel rises and bakers raise bread prices. Which type of inflation is this?</p>
+          <div class="opt">A. Demand-pull inflation</div>
+          <div class="opt wrong">B. Hyperinflation <i data-lucide="x"></i></div>
+          <div class="opt right">C. Cost-push inflation <i data-lucide="check"></i></div>
+          <div class="said">“When the cost of production rises, firms pass the cost to buyers as higher prices.”</div>
+          <div class="listen"><i data-lucide="headphones"></i> Listen again at <b>8:45</b>
+            <span class="wave"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
+          </div>
+        </div>
       </div>
-      <button id="make" type="button">Make my quiz</button>
-      <p id="setup-error" class="error" role="alert"></p>
     </section>
 
-    <section id="quiz" hidden>
-      <h2 id="quiz-title"></h2>
-      <p id="quiz-meta" class="muted"></p>
-      <form id="quiz-form"></form>
-      <button id="submit" type="button">Mark my answers</button>
+    <section id="how" class="band">
+      <h2>From lecture hall to practice quiz in four steps</h2>
+      <div class="steps">
+        <div class="step"><span class="num">1</span><i data-lucide="mic"></i><h3>Record or upload</h3><p>Record in the browser or upload the audio. It is cut into small pieces on your device, so it uploads on weak data.</p></div>
+        <div class="step"><span class="num">2</span><i data-lucide="audio-lines"></i><h3>AI transcribes with times</h3><p>Every paragraph keeps its time in the recording, so the quiz can send you back to the right minute.</p></div>
+        <div class="step"><span class="num">3</span><i data-lucide="list-checks"></i><h3>Pick your topics</h3><p>The lecture is split into the topics it teaches. Choose the ones you want to practise, or all of them.</p></div>
+        <div class="step"><span class="num">4</span><i data-lucide="headphones"></i><h3>Quiz, then replay</h3><p>Get marked at once. Each wrong answer shows what the lecturer said and plays that moment again.</p></div>
+      </div>
+    </section>
+
+    <section id="trust" class="band band-night">
+      <h2>Questions you can trust, not AI guesses</h2>
+      <div class="trust">
+        <div><i data-lucide="quote"></i><h3>Every question quotes the lecture</h3><p>The AI must copy the line its question comes from. If that line isn't in your recording, the question is thrown out before you see it.</p></div>
+        <div><i data-lucide="shield-check"></i><h3>Weak questions never reach you</h3><p>Repeated options, “all of the above”, answers given away in the question and duplicates are all removed. The right answer is shuffled across A to D.</p></div>
+        <div><i data-lucide="scale"></i><h3>Fair marking, low cost</h3><p>Multiple choice and clear answers are marked by rules, for free. Only unclear short answers go to the AI grader, against a set of key points.</p></div>
+        <div><i data-lucide="calendar-clock"></i><h3>It remembers your weak spots</h3><p>Each topic gets a mastery score and a next review date. One tap makes a practice round on your weakest topics.</p></div>
+      </div>
+    </section>
+
+    <section class="band">
+      <h2>Made for students on budget phones and costly data</h2>
+      <div class="facts">
+        <div><b>16 kHz</b><span>audio is shrunk on your device before upload</span></div>
+        <div><b>3 languages</b><span>feedback in English, simple English or Pidgin</span></div>
+        <div><b>0 sign-ups</b><span>open the page and start</span></div>
+      </div>
+      <div class="cta center">
+        <button class="btn btn-primary btn-big" data-go="sample"><i data-lucide="play"></i> Try a sample lecture</button>
+      </div>
+    </section>
+
+    <footer class="foot">
+      <span class="mark small">R</span>
+      <span>Rewind · Built for ForgeHacks December 2026</span>
+    </footer>
+  </main>
+
+  <!-- APP -->
+  <main id="app" class="screen app" hidden>
+    <ol class="progress-steps" aria-label="Steps">
+      <li data-step="add">Add lecture</li>
+      <li data-step="topics">Pick topics</li>
+      <li data-step="quiz">Quiz</li>
+      <li data-step="results">Results</li>
+    </ol>
+
+    <!-- Add -->
+    <section id="add" class="panel" hidden>
+      <h2>Add your lecture</h2>
+      <p class="muted">Up to <span class="max-min">20</span> minutes. The audio stays on this page for playback; only small pieces are sent to be transcribed.</p>
+      <div class="tabs" role="tablist">
+        <button role="tab" class="tab active" data-tab="record"><i data-lucide="mic"></i> Record</button>
+        <button role="tab" class="tab" data-tab="upload"><i data-lucide="upload"></i> Upload</button>
+        <button role="tab" class="tab" data-tab="sample"><i data-lucide="sparkles"></i> Sample</button>
+      </div>
+
+      <div class="tab-body" data-body="record">
+        <div class="recorder">
+          <button id="rec-btn" class="rec-btn" aria-label="Start recording"><i data-lucide="mic"></i></button>
+          <div>
+            <div id="rec-time" class="rec-time">0:00</div>
+            <div id="rec-hint" class="muted">Tap to start recording. Tap again to stop.</div>
+          </div>
+          <canvas id="rec-level" width="300" height="48"></canvas>
+        </div>
+      </div>
+
+      <div class="tab-body" data-body="upload" hidden>
+        <label id="drop" class="drop">
+          <input id="file" type="file" accept="audio/*,.m4a,.mp3,.wav,.ogg,.webm,.aac" hidden>
+          <i data-lucide="file-audio"></i>
+          <b>Drop a lecture recording here</b>
+          <span class="muted">or tap to choose · MP3, M4A, WAV, OGG, WebM</span>
+        </label>
+      </div>
+
+      <div class="tab-body" data-body="sample" hidden>
+        <div class="sample-card">
+          <div>
+            <b>ECO 101: Inflation</b>
+            <p class="muted">An introductory economics lecture: what inflation is, how the CPI measures it, its causes and effects, and how it is controlled.</p>
+          </div>
+          <button class="btn btn-primary" id="use-sample"><i data-lucide="play"></i> Use this lecture</button>
+        </div>
+      </div>
+
+      <label class="field">Lecture title <span class="muted">(optional)</span>
+        <input id="title" placeholder="e.g. ECO 101: Inflation">
+      </label>
+      <p id="add-error" class="error" role="alert"></p>
+    </section>
+
+    <!-- Working -->
+    <section id="working" class="panel center-panel" hidden>
+      <div class="spinner"></div>
+      <h2 id="work-title">Working on your lecture</h2>
+      <ul id="work-steps" class="work-steps"></ul>
+    </section>
+
+    <!-- Topics -->
+    <section id="topics" class="panel" hidden>
+      <div class="lecture-head">
+        <div>
+          <p class="eyebrow">Your lecture</p>
+          <h2 id="lecture-title"></h2>
+          <p id="lecture-meta" class="muted"></p>
+        </div>
+      </div>
+      <div class="pick-head">
+        <h3>What do you want to be quizzed on?</h3>
+        <button class="link" id="toggle-all">Select all</button>
+      </div>
+      <div id="topic-list" class="topic-list"></div>
+
+      <div class="options">
+        <div>
+          <span class="label">Questions</span>
+          <div class="seg" id="count">
+            <button data-v="5">5</button><button data-v="10" class="on">10</button><button data-v="15">15</button>
+          </div>
+        </div>
+        <div>
+          <span class="label">Feedback in</span>
+          <div class="seg" id="style">
+            <button data-v="standard" class="on">English</button><button data-v="simple">Simple</button><button data-v="pidgin">Pidgin</button>
+          </div>
+        </div>
+      </div>
+      <details class="transcript">
+        <summary>Read the transcript</summary>
+        <div id="transcript"></div>
+      </details>
+      <div class="actions">
+        <button class="btn btn-primary btn-big" id="make-quiz"><i data-lucide="wand-sparkles"></i> Make my quiz</button>
+      </div>
+      <p id="topics-error" class="error" role="alert"></p>
+    </section>
+
+    <!-- Quiz -->
+    <section id="quiz" class="panel" hidden>
+      <div class="quiz-top">
+        <span id="quiz-count" class="muted"></span>
+        <span id="quiz-topic" class="chip"></span>
+      </div>
+      <div class="bar"><span id="quiz-bar"></span></div>
+      <p id="quiz-checks" class="muted small"></p>
+      <div id="question"></div>
+      <div class="actions split">
+        <button class="btn" id="prev"><i data-lucide="arrow-left"></i> Back</button>
+        <button class="btn btn-primary" id="next">Next <i data-lucide="arrow-right"></i></button>
+      </div>
       <p id="quiz-error" class="error" role="alert"></p>
     </section>
 
-    <section id="results" hidden>
-      <div class="card score">
-        <div id="percent" class="big"></div>
-        <div id="score-line" class="muted"></div>
+    <!-- Results -->
+    <section id="results" class="panel" hidden>
+      <div class="score-head">
+        <div class="ring"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="52" class="track"/><circle cx="60" cy="60" r="52" class="fill" id="ring-fill"/></svg><span id="percent"></span></div>
+        <div>
+          <h2 id="score-line"></h2>
+          <p id="score-sub" class="muted"></p>
+          <div class="actions left">
+            <button class="btn btn-primary" id="drill"><i data-lucide="target"></i> Practise my weak topics</button>
+            <button class="btn" id="new-lecture"><i data-lucide="plus"></i> New lecture</button>
+          </div>
+        </div>
       </div>
-      <div class="card">
-        <h3>Go back to</h3>
-        <ul id="revisit" class="revisit"></ul>
+      <div class="grid2">
+        <div class="card">
+          <h3><i data-lucide="headphones"></i> Go back to</h3>
+          <ul id="revisit" class="revisit"></ul>
+        </div>
+        <div class="card">
+          <h3><i data-lucide="chart-no-axes-column"></i> Your topics</h3>
+          <ul id="mastery" class="mastery"></ul>
+        </div>
       </div>
-      <div class="card">
-        <h3>Your topics</h3>
-        <ul id="topics" class="topics"></ul>
-      </div>
+      <h3 class="section-title">Your answers</h3>
       <div id="marked"></div>
-      <div class="row">
-        <button id="drill" type="button">Practise my weak topics</button>
-        <button id="restart" class="ghost" type="button">New lecture</button>
-      </div>
+      <p id="results-error" class="error" role="alert"></p>
     </section>
   </main>
 
-  <footer class="muted">Questions are checked against your lecture before you see them.</footer>
+  <!-- Player -->
+  <div id="player" class="player" hidden>
+    <button id="play-btn" class="play" aria-label="Play or pause"><i data-lucide="play"></i></button>
+    <div class="player-mid">
+      <div class="player-title" id="player-title">Your recording</div>
+      <input type="range" id="seek" min="0" max="100" value="0" step="0.1" aria-label="Position">
+    </div>
+    <span id="player-time" class="player-time">0:00</span>
+    <audio id="audio" preload="auto"></audio>
+  </div>
+
+  <div id="passage-pop" class="pop" hidden>
+    <div class="pop-card">
+      <button class="pop-close" id="pop-close" aria-label="Close"><i data-lucide="x"></i></button>
+      <p class="eyebrow" id="pop-time"></p>
+      <p id="pop-text"></p>
+    </div>
+  </div>
+
+  <script src="https://unpkg.com/lucide@0.469.0/dist/umd/lucide.min.js"></script>
   <script src="/app.js" type="module"></script>
 </body>
 </html>

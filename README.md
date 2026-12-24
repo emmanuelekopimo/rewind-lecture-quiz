@@ -12,11 +12,13 @@ Notes and recordings are not the same as knowing the material. Students read the
 
 ## What this does
 
-1. **Makes a quiz from the student's own lecture.** It reads the Lecture Explainer's timed transcript or notes and writes multiple choice, true or false and short answer questions across every part of the lecture.
-2. **Checks every question before the student sees it.** Each question must quote the passage it came from. Questions whose quote isn't in the lecture, whose options repeat, or that give the answer away are thrown out.
-3. **Marks answers and says where to look again.** A wrong answer shows what the lecture said and a "Listen again at 12:30" link into the recording.
-4. **Gives feedback in English, simple English or Nigerian Pidgin.**
-5. **Tracks each topic and brings back the weak ones.** Mastery per topic, review dates that spread out as a topic sticks, and a short practice drill on the weakest topics with new questions.
+1. **Takes the lecture itself.** Record in the browser or upload the audio (up to 20 minutes in the demo). The browser shrinks it to 16 kHz mono and cuts it into 3-minute pieces, so it uploads on weak data, and the AI transcribes each piece with timestamps.
+2. **Lets the student pick what to practise.** The AI lists the topics the lecture teaches, each tied to the passages that teach it. The student picks some or all of them.
+3. **Makes a quiz from those parts of the lecture.** Multiple choice, true or false and short answer questions, written only from the chosen passages.
+4. **Checks every question before the student sees it.** Each question must quote the passage it came from. Questions whose quote isn't in the lecture, whose options repeat, or that give the answer away are thrown out.
+5. **Marks answers and plays back the moment you missed.** A wrong answer shows what the lecture said, and "Listen again at 12:30" plays the recording from there.
+6. **Gives feedback in English, simple English or Nigerian Pidgin.**
+7. **Tracks each topic and brings back the weak ones.** Mastery per topic, review dates that spread out as a topic sticks, and a short practice drill on the weakest topics with new questions.
 
 ## How AI is used
 
@@ -24,7 +26,10 @@ The AI does the two jobs that need judgement: writing questions from a lecture, 
 
 | Step | AI or code | Why |
 | --- | --- | --- |
+| Shrink audio to 16 kHz mono and cut it into 3-minute pieces | Code, in the browser | Small uploads on costly data |
+| Transcribe each piece with times | AI (Gemini via OpenRouter, audio input) | Pieces run side by side, so a 20-minute lecture takes about as long as 3 minutes |
 | Cut the lecture into numbered passages with times | Code | So every question can point to a minute in the recording |
+| List the lecture's topics, each tied to its passages | AI, then code drops made-up passage ids | The student picks what to practise |
 | Write questions, each with a quote from its passage | AI (Gemini via OpenRouter, strict JSON schema) | Needs understanding of the lecture |
 | Check quotes, options, repeats and give-aways | Code | Catches made-up facts before a student sees them |
 | Pick a balanced set and shuffle options | Code | Coverage of every part, mixed difficulty, no "the answer is always A" |
@@ -43,9 +48,9 @@ npm install
 npm run dev
 ```
 
-Open http://localhost:3000 and press **Use the sample lecture** (an ECO 101 lecture on inflation, in `samples/`).
+Open http://localhost:3000 and press **Try a sample lecture**.
 
-Without an AI key the server runs in **demo mode**: the sample lecture uses a saved set of questions in the model's own format (three of them flawed on purpose, so you can see the checks throw them out), and short answers are marked by the rules. The checks, picking, marking, mastery and drills all run for real.
+Without an AI key the server runs in **demo mode**: recording is off, and the ECO 101 sample transcript in `samples/` uses a saved set of topics and questions in the model's own format (three of them flawed on purpose, so you can see the checks throw them out), and short answers are marked by the rules. The checks, picking, marking, mastery and drills all run for real.
 
 To quiz on any lecture with live AI:
 
@@ -77,7 +82,9 @@ Any AI provider works: pass an object with a `json(request)` method instead of `
 
 | Method | Path | Body | Answer |
 | --- | --- | --- | --- |
-| POST | `/api/quizzes` | `{ title, transcript or notes, count, types }` | The quiz, without answers |
+| POST | `/api/transcribe` | One piece of audio as 16 kHz WAV (up to 200 s) | `{ text }` with timestamps |
+| POST | `/api/lectures` | `{ title, transcript or notes }` | Topics and timed passages |
+| POST | `/api/quizzes` | `{ lectureId, topicIds, count }` or `{ transcript, count }` | The quiz, without answers |
 | POST | `/api/quizzes/:id/answers` | `{ studentId, answers: { q1: "B", q2: "..." }, style }` | Marks, solutions, review, mastery |
 | POST | `/api/quizzes/:id/drill` | `{ studentId }` | A practice quiz on the weakest topics |
 | GET | `/api/students/:id/mastery` | | Mastery and topics due |
@@ -89,7 +96,7 @@ Any AI provider works: pass an object with a `json(request)` method instead of `
 npm test
 ```
 
-38 tests cover cutting transcripts and notes, every check, coverage and option shuffling, rule and AI marking (including a grader that is down and an answer that asks for full marks), mastery updates, drills and the HTTP API. The tests use a fake AI client, so they run offline.
+44 tests cover cutting transcripts and notes, finding topics, reading WAV pieces, every check, coverage and option shuffling, rule and AI marking (including a grader that is down and an answer that asks for full marks), mastery updates, drills and the HTTP API. The tests use a fake AI client, so they run offline.
 
 ## What was built during ForgeHacks
 
