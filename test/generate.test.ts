@@ -42,6 +42,15 @@ describe("generateQuiz", () => {
     expect(quiz.questions.length).toBe(6);
   });
 
+  it("labels questions with the lecture's own topics and covers each one", async () => {
+    const topicBySource: Record<string, string> = {};
+    for (let i = 1; i <= 14; i++) topicBySource[`t${i}`] = i <= 5 ? "Causes" : i <= 10 ? "Measuring it" : "Policy";
+    const quiz = await generateQuiz(material, new FakeLlm([SAVED]), { count: 5, seed: "test", topicBySource });
+    const topics = new Set(quiz.questions.map((q) => q.topic));
+    expect([...topics].every((t) => ["Causes", "Measuring it", "Policy"].includes(t))).toBe(true);
+    expect(topics.size).toBe(3);
+  });
+
   it("fails clearly when nothing passes or there is no lecture", async () => {
     await expect(generateQuiz(material, new FakeLlm([{ questions: [] }]))).rejects.toThrow(/No question passed/);
     await expect(generateQuiz({ transcript: "  " }, new FakeLlm([SAVED]))).rejects.toThrow(/no notes or transcript/);

@@ -139,6 +139,7 @@ export function createApp(options: AppOptions) {
         let material: LectureMaterial;
         let chunks: SourceChunk[];
         let sourceIds: string[] | undefined;
+        let topicBySource: Record<string, string> | undefined;
         if (typeof body.lectureId === "string") {
           const lecture = lectures.get(body.lectureId);
           if (!lecture) return send(res, 404, { error: "That lecture has expired. Add it again." });
@@ -148,6 +149,8 @@ export function createApp(options: AppOptions) {
           material = lecture.material;
           chunks = lecture.chunks;
           sourceIds = [...new Set(topics.flatMap((t) => t.sourceIds))];
+          topicBySource = {};
+          for (const t of lecture.outline.topics) for (const sid of t.sourceIds) topicBySource[sid] = t.name;
         } else {
           material = toMaterial(body);
           if (options.demo && !isSample(material, options.sampleTranscript)) {
@@ -155,7 +158,7 @@ export function createApp(options: AppOptions) {
           }
           chunks = chunkMaterial(material);
         }
-        const quiz = await generateQuiz(material, options.llm, { count, types, sourceIds });
+        const quiz = await generateQuiz(material, options.llm, { count, types, sourceIds, topicBySource });
         await store.saveQuiz({ quiz, material, chunks });
         return send(res, 201, publicQuiz(quiz));
       }

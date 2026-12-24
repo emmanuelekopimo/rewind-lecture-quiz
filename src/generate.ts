@@ -15,6 +15,12 @@ export interface GenerateOptions {
   avoidPrompts?: string[];
   /** Only write questions from these passages (the topics a student picked). */
   sourceIds?: string[];
+  /**
+   * The lecture's own topic for each passage (passage id to topic name). When
+   * given, every question is labelled with the topic the student picked, not
+   * the model's own wording, and the quiz spreads over those topics.
+   */
+  topicBySource?: Record<string, string>;
   /** Fixes the option order, for tests. Default: the quiz id. */
   seed?: string;
 }
@@ -99,7 +105,11 @@ export async function generateQuiz(material: LectureMaterial, llm: LlmClient, op
 
   if (accepted.length === 0) throw new QuizError("No question passed the checks. Try a longer or clearer lecture.");
 
-  const picked = pickBalanced(mergeTopics(accepted), count, chunks);
+  const topicBySource = options.topicBySource;
+  const pool = topicBySource
+    ? accepted.map((q) => ({ ...q, topic: topicBySource[q.sourceId] ?? q.topic }))
+    : mergeTopics(accepted);
+  const picked = pickBalanced(pool, count, chunks);
   const rng = seededRandom(options.seed ?? id);
   const questions: Question[] = balanceAnswerPositions(picked, rng).map((q, i) => ({ ...q, id: `q${i + 1}` }));
 
@@ -149,7 +159,7 @@ const DIFFICULTY_SHARE: Record<Difficulty, number> = { recall: 0.4, understand: 
 
 /**
  * Picks `count` questions, one at a time, each time taking the question that
- * adds most: a passage with no question yet, then a topic with few, then the
+ * adds most: a topic with few questions, then a passage with none yet, then the
  * difficulty furthest below its share. Ties go to the order the model wrote
  * them in. Short answers are capped at a quarter of the quiz, since they take
  * longest to answer on a phone.
@@ -169,7 +179,7 @@ export function pickBalanced<T extends Omit<Question, "id">>(pool: T[], count: n
     left.forEach((q, i) => {
       if (q.type === "short_answer" && shorts >= maxShort && left.some((o) => o.type !== "short_answer")) return;
       const level = (perLevel.get(q.difficulty) ?? 0) / Math.max(1, picked.length) - (DIFFICULTY_SHARE[q.difficulty] ?? 0.3);
-      const score = -3 * (perSource.get(q.sourceId) ?? 0) - 2 * (perTopic.get(q.topic) ?? 0) - level - i * 0.001;
+      const score = -3 * (perSource.get(q.sourceId) ?? 0) - 4 * (perTopic.get(q.topic) ?? 0) - level - i * 0.001;
       if (score > bestScore) {
         bestScore = score;
         best = i;
