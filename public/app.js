@@ -389,6 +389,7 @@ $("make-quiz").addEventListener("click", () => guarded(async () => {
 
 // ---------- Quiz ----------
 function startQuiz(quiz) {
+  audio.pause();
   state.quiz = quiz;
   state.answers = {};
   state.index = 0;
