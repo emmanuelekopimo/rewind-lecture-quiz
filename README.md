@@ -44,6 +44,8 @@ See [docs/architecture.md](docs/architecture.md) for the full flow and the reaso
 Needs Node 20 or newer.
 
 ```bash
+git clone https://github.com/emmanuelekopimo/rewind-lecture-quiz.git
+cd rewind-lecture-quiz
 npm install
 npm run dev
 ```
