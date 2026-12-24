@@ -49,3 +49,16 @@ describe("referenceFor", () => {
     expect(referenceFor({ id: "t3", kind: "transcript", startSeconds: 750, text: "x" }).label).toBe("Listen again at 12:30");
   });
 });
+
+describe("splitLongParagraphs", () => {
+  it("cuts a long paragraph with one time into timed pieces", () => {
+    const sentence = "This is one sentence of the lecture with ten words. ";
+    const chunks = chunkTranscript(`[0:01] ${sentence.repeat(30)}\n[2:01] ${sentence.repeat(4)}`);
+    expect(chunks.length).toBeGreaterThan(3);
+    const times = chunks.map((c) => c.startSeconds!);
+    expect(times[0]).toBe(1);
+    expect(times).toEqual([...times].sort((a, b) => a - b));
+    expect(times[times.length - 1]!).toBeGreaterThan(100);
+    expect(times[times.length - 1]!).toBeLessThanOrEqual(121);
+  });
+});

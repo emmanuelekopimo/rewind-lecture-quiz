@@ -38,7 +38,7 @@ export function chunkTranscript(transcript: string): SourceChunk[] {
   }
 
   const merged: Array<{ start: number; text: string }> = [];
-  for (const p of paragraphs) {
+  for (const p of splitLongParagraphs(paragraphs)) {
     const last = merged[merged.length - 1];
     if (last && wordCount(last.text) < MIN_WORDS && wordCount(last.text) + wordCount(p.text) <= MAX_WORDS) {
       last.text = `${last.text} ${p.text}`.trim();
@@ -50,6 +50,49 @@ export function chunkTranscript(transcript: string): SourceChunk[] {
   return merged
     .filter((p) => p.text)
     .map((p, i) => ({ id: `t${i + 1}`, kind: "transcript" as const, startSeconds: p.start, text: p.text }));
+}
+
+/** A paragraph longer than this is cut into pieces with estimated times. */
+const LONG_PARAGRAPH_WORDS = 110;
+const PIECE_WORDS = 70;
+/** Typical speaking rate, used when the next paragraph's time is unknown. */
+const WORDS_PER_SECOND = 2.5;
+
+/**
+ * Transcription models sometimes give a long stretch of speech one time
+ * only. Cut such a paragraph into pieces of about 70 words at sentence ends,
+ * and give each piece a time estimated from its place in the paragraph:
+ * spread evenly up to the next paragraph's time when it is known, or at a
+ * normal speaking rate otherwise. This keeps "Listen again" within a few
+ * seconds of the right moment.
+ */
+export function splitLongParagraphs(paragraphs: Array<{ start: number; text: string }>): Array<{ start: number; text: string }> {
+  const out: Array<{ start: number; text: string }> = [];
+  paragraphs.forEach((p, i) => {
+    const words = p.text.trim().split(/\s+/).filter(Boolean);
+    if (words.length <= LONG_PARAGRAPH_WORDS) {
+      out.push(p);
+      return;
+    }
+    const next = paragraphs[i + 1]?.start;
+    const span = next !== undefined && next > p.start ? next - p.start : words.length / WORDS_PER_SECOND;
+    const sentences = p.text.trim().match(/[^.!?]+[.!?]+["')\]]*\s*|[^.!?]+$/g) ?? [p.text];
+    let piece: string[] = [];
+    let before = 0;
+    let pieceStart = 0;
+    for (const sentence of sentences) {
+      const n = sentence.trim().split(/\s+/).filter(Boolean).length;
+      if (piece.length > 0 && piece.join(" ").split(/\s+/).length + n > PIECE_WORDS) {
+        out.push({ start: Math.round(p.start + (pieceStart / words.length) * span), text: piece.join(" ").trim() });
+        piece = [];
+        pieceStart = before;
+      }
+      piece.push(sentence.trim());
+      before += n;
+    }
+    if (piece.length) out.push({ start: Math.round(p.start + (pieceStart / words.length) * span), text: piece.join(" ").trim() });
+  });
+  return out;
 }
 
 /** The Lecture Explainer's note fields worth quizzing on, with a reader-facing heading. */

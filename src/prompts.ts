@@ -159,7 +159,7 @@ export function markUser(input: { prompt: string; modelAnswer: string; keyPoints
   ].join("\n");
 }
 
-export const TRANSCRIBE_PROMPT = `Transcribe this part of a lecture recording word for word, in the language the speaker uses. Start a new paragraph when the speaker moves to a new point, and begin each paragraph with the time from the start of this part in square brackets, like [2:30]. Leave out filler sounds such as "um" and "uh". If nobody speaks in this part, answer with exactly NO_SPEECH. Answer with the transcript only.`;
+export const TRANSCRIBE_PROMPT = `Transcribe this part of a lecture recording word for word, in the language the speaker uses. Write short paragraphs of two to four sentences, starting a new one at least every 30 seconds and whenever the speaker moves to a new point. Begin every paragraph with the time it starts, counted from the start of this part, in square brackets, like [2:30]. Times must go up through the part. Leave out filler sounds such as "um" and "uh". If nobody speaks in this part, answer with exactly NO_SPEECH. Answer with the transcript only.`;
 
 export const TOPICS_SYSTEM = `You read a university lecture, given as numbered passages, and list the topics it teaches, so a student can choose what to be quizzed on.
 
