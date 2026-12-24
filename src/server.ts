@@ -13,7 +13,7 @@ import { publicQuiz } from "./public.js";
 import { MemoryStore, type QuizStore } from "./store.js";
 import { extractTopics, type LectureOutline } from "./topics.js";
 import { normalize } from "./text.js";
-import type { FeedbackStyle, LectureMaterial, QuestionType, SourceChunk } from "./types.js";
+import type { FeedbackStyle, LectureMaterial, QuestionType, Quiz, SourceChunk } from "./types.js";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 /** The project root, from src/ (tsx) or dist/src/ (built). */
@@ -57,6 +57,20 @@ export interface AppOptions {
   demo?: boolean;
   /** In demo mode, the only transcript that may be quizzed on. */
   sampleTranscript?: string;
+  /**
+   * The sample recording judges and visitors try first. Its transcript and
+   * topics are made once and kept (in `baked`, when saved in the repo), so
+   * trying the sample costs no AI call.
+   */
+  sampleRecording?: { path: string; format: "mp3" | "wav"; baked?: BakedSample };
+}
+
+/** A sample recording's transcript and topics, saved so they are not made again. */
+export interface BakedSample {
+  audioSha256: string;
+  title: string;
+  transcript: string;
+  outline: LectureOutline;
 }
 
 export function createApp(options: AppOptions) {
@@ -68,6 +82,30 @@ export function createApp(options: AppOptions) {
   // (and a student retrying) costs one AI call, not one per visit.
   const transcriptCache = new LruCache<string>(200);
   const outlineCache = new LruCache<LectureOutline>(200);
+
+  const quizCache = new LruCache<Quiz>(300);
+  let sample: Promise<BakedSample> | undefined;
+
+  // The sample recording: saved answer if it matches the file, else made once
+  // per server start. A failed attempt is forgotten so the next visit retries.
+  const loadSample = (): Promise<BakedSample> => {
+    const rec = options.sampleRecording;
+    if (!rec) return Promise.reject(new BadRequest("There is no sample recording on this server."));
+    sample ??= (async () => {
+      const audio = await readFile(rec.path);
+      const audioSha256 = sha256(audio);
+      if (rec.baked?.audioSha256 === audioSha256) return rec.baked;
+      if (options.demo || !options.llm.audio) throw new BadRequest("The sample recording needs an AI key on the server.");
+      const answer = await options.llm.audio({ audio: audio.toString("base64"), format: rec.format, prompt: TRANSCRIBE_PROMPT });
+      const transcript = answer === "NO_SPEECH" ? "" : answer;
+      const chunks = chunkMaterial({ transcript });
+      if (chunks.length === 0) throw new BadRequest("The sample recording has no speech in it.");
+      const outline = await extractTopics(chunks, options.llm, "Sample lecture");
+      return { audioSha256, title: outline.title, transcript, outline };
+    })();
+    sample.catch(() => (sample = undefined));
+    return sample;
+  };
 
   const saveLecture = (lecture: StoredLecture) => {
     lectures.set(lecture.id, lecture);
@@ -85,6 +123,27 @@ export function createApp(options: AppOptions) {
       if (req.method === "GET" && path === "/api/sample") {
         const transcript = await readFile(join(SAMPLES_DIR, "eco101-inflation.transcript.txt"), "utf8");
         return send(res, 200, { title: "ECO 101: Inflation", transcript });
+      }
+
+      // The sample recording, already transcribed and split into topics.
+      if (req.method === "POST" && path === "/api/sample-lecture") {
+        if (!quizLimiter.allow(clientIp(req))) return send(res, 429, { error: "Too many lectures at once. Try again in a minute." });
+        const baked = await loadSample();
+        const material: LectureMaterial = { title: baked.title, transcript: baked.transcript };
+        const chunks = chunkMaterial(material);
+        const lecture: StoredLecture = { id: randomUUID(), material, chunks, outline: baked.outline };
+        saveLecture(lecture);
+        return send(res, 201, {
+          id: lecture.id,
+          title: baked.title,
+          topics: baked.outline.topics,
+          passages: chunks.map((c) => ({ id: c.id, startSeconds: c.startSeconds, heading: c.heading, text: c.text })),
+        });
+      }
+
+      // The sample's saved form, to keep in the repo (samples/sample-lecture.baked.json).
+      if (req.method === "GET" && path === "/api/sample-lecture.json") {
+        return send(res, 200, await loadSample());
       }
 
       // One piece of a recording, as 16 kHz mono WAV, cut in the browser.
@@ -158,7 +217,14 @@ export function createApp(options: AppOptions) {
           }
           chunks = chunkMaterial(material);
         }
-        const quiz = await generateQuiz(material, options.llm, { count, types, sourceIds, topicBySource });
+        // The same lecture, topics and length give the same quiz, so a repeat
+        // (often the sample) costs no AI call.
+        const quizKey = sha256(Buffer.from(JSON.stringify([material.transcript ?? "", material.notes ?? "", [...(sourceIds ?? [])].sort(), count, types ?? []])));
+        let quiz = quizCache.get(quizKey);
+        if (!quiz) {
+          quiz = await generateQuiz(material, options.llm, { count, types, sourceIds, topicBySource });
+          quizCache.set(quizKey, quiz);
+        }
         await store.saveQuiz({ quiz, material, chunks });
         return send(res, 201, publicQuiz(quiz));
       }
@@ -349,6 +415,10 @@ async function main() {
   const apiKey = process.env.OPENROUTER_API_KEY?.trim();
   const port = Number(process.env.PORT) || 3000;
   const sampleTranscript = await readFile(join(SAMPLES_DIR, "eco101-inflation.transcript.txt"), "utf8");
+  const baked = await readFile(join(SAMPLES_DIR, "sample-lecture.baked.json"), "utf8")
+    .then((text) => JSON.parse(text) as BakedSample)
+    .catch(() => undefined);
+  const sampleRecording = { path: join(PUBLIC_DIR, "samples", "sample-lecture.mp3"), format: "mp3" as const, baked };
   let llm: LlmClient;
   let grader: LlmClient | undefined;
   if (apiKey) {
@@ -360,7 +430,7 @@ async function main() {
     llm = new ReplayLlm({ questions, topics });
     console.log("No OPENROUTER_API_KEY set: running in demo mode with the sample lecture.");
   }
-  createServer(createApp({ llm, grader, demo: !apiKey, sampleTranscript })).listen(port, () =>
+  createServer(createApp({ llm, grader, demo: !apiKey, sampleTranscript, sampleRecording })).listen(port, () =>
     console.log(`Lecture quiz on http://localhost:${port}`)
   );
 }

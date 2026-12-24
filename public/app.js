@@ -210,10 +210,21 @@ async function startSample() {
       const s = await api("/api/sample");
       return processTranscript(s.transcript, s.title);
     }
-    work("Loading the sample lecture", ["Downloading the recording"]);
+    // The sample's transcript and topics are kept on the server, so trying it
+    // costs no AI call. The recording is still loaded here for "Listen again".
+    work("Reading your lecture", ["Loading the recording", "Transcribing with timestamps", "Finding the topics"]);
     const res = await fetch(SAMPLE_AUDIO);
     if (!res.ok) throw new Error("The sample recording isn't available right now.");
-    await processAudio(await res.blob(), $("title").value.trim(), "Sample lecture");
+    setAudio(await res.blob(), "Sample lecture");
+    const duration = await new Promise((resolve) => {
+      if (audio.readyState >= 1) return resolve(audio.duration);
+      audio.addEventListener("loadedmetadata", () => resolve(audio.duration), { once: true });
+      audio.addEventListener("error", () => resolve(undefined), { once: true });
+    });
+    renderSteps(1);
+    const lecture = await api("/api/sample-lecture", {});
+    renderSteps(2);
+    showTopics(lecture, Number.isFinite(duration) ? duration : undefined);
   }, "add-error");
 }
 $("use-sample").addEventListener("click", startSample);

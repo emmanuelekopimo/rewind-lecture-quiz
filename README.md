@@ -96,7 +96,7 @@ Any AI provider works: pass an object with a `json(request)` method instead of `
 npm test
 ```
 
-46 tests cover cutting transcripts and notes, finding topics, reading WAV pieces, every check, coverage and option shuffling, rule and AI marking (including a grader that is down and an answer that asks for full marks), mastery updates, drills and the HTTP API. The tests use a fake AI client, so they run offline.
+47 tests cover cutting transcripts and notes, finding topics, reading WAV pieces, every check, coverage and option shuffling, rule and AI marking (including a grader that is down and an answer that asks for full marks), mastery updates, drills and the HTTP API. The tests use a fake AI client, so they run offline.
 
 ## What was built during ForgeHacks
 

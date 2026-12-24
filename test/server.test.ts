@@ -67,3 +67,49 @@ describe("HTTP API", () => {
     expect((await fetch(base + "/../package.json")).status).toBe(404);
   });
 });
+
+describe("keeping AI calls down", () => {
+  it("serves a saved sample with no AI call, and reuses an identical quiz", async () => {
+    const { mkdtemp, writeFile } = await import("node:fs/promises");
+    const { tmpdir } = await import("node:os");
+    const { join } = await import("node:path");
+    const { createHash } = await import("node:crypto");
+    const { chunkMaterial } = await import("../src/material.js");
+    const dir = await mkdtemp(join(tmpdir(), "sample-"));
+    const audio = Buffer.from("pretend mp3 bytes");
+    await writeFile(join(dir, "sample.mp3"), audio);
+    const chunks = chunkMaterial({ transcript: SAMPLE_TRANSCRIPT });
+    const baked = {
+      audioSha256: createHash("sha256").update(audio).digest("hex"),
+      title: "ECO 101: Inflation",
+      transcript: SAMPLE_TRANSCRIPT,
+      outline: {
+        title: "ECO 101: Inflation",
+        topics: [{ id: "topic1", name: "Whole lecture", summary: "All of it.", sourceIds: chunks.map((c) => c.id), startSeconds: 0 }],
+      },
+    };
+    const llm = new FakeLlm([SAVED]);
+    const app = createServer(createApp({ llm, sampleRecording: { path: join(dir, "sample.mp3"), format: "mp3", baked } }));
+    await new Promise<void>((r) => app.listen(0, r));
+    const url = `http://127.0.0.1:${(app.address() as AddressInfo).port}`;
+    const send = (path: string, body: unknown) =>
+      fetch(url + path, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+    try {
+      const made = await send("/api/sample-lecture", {});
+      expect(made.status).toBe(201);
+      const lecture = (await made.json()) as { id: string; topics: Array<{ id: string; name: string }>; passages: unknown[] };
+      expect(lecture.topics[0]!.name).toBe("Whole lecture");
+      expect(lecture.passages.length).toBe(14);
+      expect(llm.calls).toHaveLength(0);
+
+      const ask = () => send("/api/quizzes", { lectureId: lecture.id, topicIds: ["topic1"], count: 5 });
+      expect((await ask()).status).toBe(201);
+      const after = llm.calls.length;
+      expect(after).toBeGreaterThan(0);
+      expect((await ask()).status).toBe(201);
+      expect(llm.calls.length).toBe(after);
+    } finally {
+      app.close();
+    }
+  });
+});
