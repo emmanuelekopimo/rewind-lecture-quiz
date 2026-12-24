@@ -117,7 +117,7 @@ export function createApp(options: AppOptions) {
     const path = url.pathname;
     try {
       if (req.method === "GET" && path === "/api/health") {
-        return send(res, 200, { ok: true, demo: !!options.demo, maxMinutes: MAX_RECORDING_MINUTES });
+        return send(res, 200, { ok: true, demo: !!options.demo, maxMinutes: MAX_RECORDING_MINUTES, version: process.env.RENDER_GIT_COMMIT?.slice(0, 7) ?? null });
       }
 
       if (req.method === "GET" && path === "/api/sample") {
