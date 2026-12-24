@@ -13,6 +13,8 @@ export interface GenerateOptions {
   focus?: string[];
   /** Questions the student has already seen, so they are not asked again. */
   avoidPrompts?: string[];
+  /** Only write questions from these passages (the topics a student picked). */
+  sourceIds?: string[];
   /** Fixes the option order, for tests. Default: the quiz id. */
   seed?: string;
 }
@@ -39,7 +41,8 @@ const OVERDRAW = 1.5;
 export async function generateQuiz(material: LectureMaterial, llm: LlmClient, options: GenerateOptions = {}): Promise<Quiz> {
   const count = Math.min(25, Math.max(3, Math.round(options.count ?? 10)));
   const types = options.types?.length ? options.types : (["multiple_choice", "true_false", "short_answer"] as QuestionType[]);
-  const chunks = chunkMaterial(material);
+  const all = chunkMaterial(material);
+  const chunks = options.sourceIds?.length ? all.filter((c) => options.sourceIds!.includes(c.id)) : all;
   if (chunks.length === 0) throw new QuizError("The lecture has no notes or transcript to make questions from.");
   const byId = new Map(chunks.map((c) => [c.id, c]));
   const id = randomUUID();

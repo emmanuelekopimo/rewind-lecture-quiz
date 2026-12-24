@@ -1,0 +1,11 @@
+{
+  "title": "ECO 101: Inflation",
+  "topics": [
+    { "name": "What inflation is", "summary": "Inflation is a sustained rise in the general price level, and it lowers the purchasing power of money.", "passage_ids": ["t2", "t3"] },
+    { "name": "Measuring inflation (CPI)", "summary": "The Consumer Price Index tracks a basket of goods against a base year of 100, and the inflation rate is its percentage change.", "passage_ids": ["t4", "t5"] },
+    { "name": "Causes of inflation", "summary": "Demand-pull inflation comes from too much demand, and cost-push inflation from rising production costs.", "passage_ids": ["t6", "t7"] },
+    { "name": "Quantity theory of money", "summary": "MV = PT says that, in the long run, more money in circulation raises prices in proportion.", "passage_ids": ["t8"] },
+    { "name": "Effects of inflation", "summary": "Fixed-income earners, savers and lenders lose, borrowers can gain, exports suffer, and hyperinflation destroys trust in money.", "passage_ids": ["t9", "t10", "t11"] },
+    { "name": "Controlling inflation", "summary": "Monetary policy (interest rates, open market operations, reserve ratio) and fiscal policy reduce demand; cost-push needs supply-side fixes.", "passage_ids": ["t12", "t13"] }
+  ]
+}

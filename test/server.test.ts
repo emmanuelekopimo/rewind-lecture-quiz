@@ -39,6 +39,21 @@ describe("HTTP API", () => {
     expect(drill.status).toBe(201);
   });
 
+  it("turns a transcript into topics, then quizzes only on the picked topic", async () => {
+    const made = await post("/api/lectures", { transcript: SAMPLE_TRANSCRIPT });
+    expect(made.status).toBe(201);
+    const lecture = (await made.json()) as { id: string; topics: Array<{ id: string }>; passages: unknown[] };
+    expect(lecture.passages.length).toBe(14);
+    const quiz = await post("/api/quizzes", { lectureId: lecture.id, topicIds: [lecture.topics[0]!.id], count: 5 });
+    expect(quiz.status).toBe(201);
+    expect((await post("/api/quizzes", { lectureId: "gone", topicIds: [] })).status).toBe(404);
+  });
+
+  it("refuses recordings when the server has no audio model", async () => {
+    const r = await fetch(base + "/api/transcribe", { method: "POST", body: Buffer.from("RIFF") });
+    expect(r.status).toBe(400);
+  });
+
   it("answers clearly on a bad request or an old quiz", async () => {
     expect((await post("/api/quizzes", { transcript: "" })).status).toBe(400);
     expect((await post("/api/quizzes/nope/answers", {})).status).toBe(404);

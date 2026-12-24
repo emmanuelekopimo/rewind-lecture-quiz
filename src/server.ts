@@ -1,4 +1,5 @@
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
+import { randomUUID } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { dirname, extname, join, normalize as normalizePath } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -7,29 +8,45 @@ import { chunkMaterial } from "./material.js";
 import { markAnswer } from "./mark.js";
 import { buildDrill, reviewQuiz, updateMastery, weakTopics } from "./mastery.js";
 import { OpenRouterClient, type JsonRequest, type LlmClient } from "./llm.js";
+import { TRANSCRIBE_PROMPT } from "./prompts.js";
 import { publicQuiz } from "./public.js";
 import { MemoryStore, type QuizStore } from "./store.js";
-import type { FeedbackStyle, LectureMaterial, QuestionType } from "./types.js";
+import { extractTopics, type LectureOutline } from "./topics.js";
+import { normalize } from "./text.js";
+import type { FeedbackStyle, LectureMaterial, QuestionType, SourceChunk } from "./types.js";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 /** The project root, from src/ (tsx) or dist/src/ (built). */
 const ROOT = HERE.endsWith(join("dist", "src")) ? join(HERE, "..", "..") : join(HERE, "..");
 const PUBLIC_DIR = join(ROOT, "public");
 const SAMPLES_DIR = join(ROOT, "samples");
-const MAX_BODY_BYTES = 2 * 1024 * 1024;
+const MAX_JSON_BYTES = 2 * 1024 * 1024;
+/** One piece of a recording: up to about 3 minutes of 16 kHz mono WAV. */
+const MAX_PART_BYTES = 8 * 1024 * 1024;
+const MAX_PART_SECONDS = 200;
+/** The longest recording the demo takes. */
+export const MAX_RECORDING_MINUTES = 20;
 const STYLES: FeedbackStyle[] = ["standard", "simple", "pidgin"];
 
 /**
- * Demo mode, when no AI key is set: the sample lecture's quiz replays saved
- * questions, which still go through every check, and short answers are
- * marked by the rules alone. Anything else asks for a key.
+ * Demo mode, when no AI key is set: only the sample lecture works. Its
+ * topics and questions come from saved answers in the model's own format,
+ * and they still go through every check. Short answers are marked by rules.
  */
 class ReplayLlm implements LlmClient {
-  constructor(private readonly saved: unknown) {}
+  constructor(private readonly saved: { questions: unknown; topics: unknown }) {}
   async json<T>(request: JsonRequest): Promise<T> {
-    if (request.schemaName === "lecture_questions" && request.user.includes("Lecture: ECO 101")) return this.saved as T;
-    throw new QuizError("Demo mode only works with the sample lecture. Set OPENROUTER_API_KEY to quiz on your own lecture.");
+    if (request.schemaName === "lecture_questions") return this.saved.questions as T;
+    if (request.schemaName === "lecture_topics") return this.saved.topics as T;
+    throw new QuizError("Demo mode can't do that.");
   }
+}
+
+interface StoredLecture {
+  id: string;
+  material: LectureMaterial;
+  chunks: SourceChunk[];
+  outline: LectureOutline;
 }
 
 export interface AppOptions {
@@ -38,30 +55,93 @@ export interface AppOptions {
   grader?: LlmClient;
   store?: QuizStore;
   demo?: boolean;
+  /** In demo mode, the only transcript that may be quizzed on. */
+  sampleTranscript?: string;
 }
 
 export function createApp(options: AppOptions) {
   const store = options.store ?? new MemoryStore();
-  const limiter = new RateLimiter(20, 60_000);
+  const lectures = new Map<string, StoredLecture>();
+  const quizLimiter = new RateLimiter(20, 60_000);
+  const audioLimiter = new RateLimiter(40, 60_000);
+
+  const saveLecture = (lecture: StoredLecture) => {
+    lectures.set(lecture.id, lecture);
+    while (lectures.size > 300) lectures.delete(lectures.keys().next().value!);
+  };
 
   return async function handle(req: IncomingMessage, res: ServerResponse): Promise<void> {
     const url = new URL(req.url ?? "/", "http://localhost");
     const path = url.pathname;
     try {
-      if (req.method === "GET" && path === "/api/health") return send(res, 200, { ok: true, demo: !!options.demo });
+      if (req.method === "GET" && path === "/api/health") {
+        return send(res, 200, { ok: true, demo: !!options.demo, maxMinutes: MAX_RECORDING_MINUTES });
+      }
 
       if (req.method === "GET" && path === "/api/sample") {
         const transcript = await readFile(join(SAMPLES_DIR, "eco101-inflation.transcript.txt"), "utf8");
         return send(res, 200, { title: "ECO 101: Inflation", transcript });
       }
 
-      if (req.method === "POST" && path === "/api/quizzes") {
-        if (!limiter.allow(clientIp(req))) return send(res, 429, { error: "Too many quizzes at once. Try again in a minute." });
+      // One piece of a recording, as 16 kHz mono WAV, cut in the browser.
+      if (req.method === "POST" && path === "/api/transcribe") {
+        if (options.demo || !options.llm.audio) return send(res, 400, { error: "Recording needs an AI key on the server. Try the sample lecture." });
+        if (!audioLimiter.allow(clientIp(req))) return send(res, 429, { error: "Too many recordings at once. Try again in a minute." });
+        const audio = await readBody(req, MAX_PART_BYTES, "That piece of the recording is too large.");
+        const seconds = wavSeconds(audio);
+        if (seconds === null) throw new BadRequest("Send the recording as WAV audio.");
+        if (seconds > MAX_PART_SECONDS) throw new BadRequest("That piece of the recording is too long.");
+        const text = await options.llm.audio({ audio: audio.toString("base64"), format: "wav", prompt: TRANSCRIBE_PROMPT });
+        return send(res, 200, { text: text === "NO_SPEECH" ? "" : text });
+      }
+
+      // A lecture's transcript or notes in, its topics out.
+      if (req.method === "POST" && path === "/api/lectures") {
+        if (!quizLimiter.allow(clientIp(req))) return send(res, 429, { error: "Too many lectures at once. Try again in a minute." });
         const body = await readJson(req);
         const material = toMaterial(body);
+        if (options.demo && !isSample(material, options.sampleTranscript)) {
+          throw new BadRequest("This demo has no AI key, so only the sample lecture works.");
+        }
+        const chunks = chunkMaterial(material);
+        if (chunks.length === 0) throw new BadRequest("We couldn't hear any teaching in that recording.");
+        const outline = await extractTopics(chunks, options.llm, material.title?.trim() || "Your lecture");
+        const lecture: StoredLecture = { id: randomUUID(), material: { ...material, title: material.title?.trim() || outline.title }, chunks, outline };
+        saveLecture(lecture);
+        return send(res, 201, {
+          id: lecture.id,
+          title: lecture.material.title,
+          topics: outline.topics,
+          passages: chunks.map((c) => ({ id: c.id, startSeconds: c.startSeconds, heading: c.heading, text: c.text })),
+        });
+      }
+
+      if (req.method === "POST" && path === "/api/quizzes") {
+        if (!quizLimiter.allow(clientIp(req))) return send(res, 429, { error: "Too many quizzes at once. Try again in a minute." });
+        const body = await readJson(req);
         const types = Array.isArray(body.types) ? (body.types as QuestionType[]) : undefined;
-        const quiz = await generateQuiz(material, options.llm, { count: Number(body.count) || 10, types });
-        await store.saveQuiz({ quiz, material, chunks: chunkMaterial(material) });
+        const count = Number(body.count) || 10;
+        let material: LectureMaterial;
+        let chunks: SourceChunk[];
+        let sourceIds: string[] | undefined;
+        if (typeof body.lectureId === "string") {
+          const lecture = lectures.get(body.lectureId);
+          if (!lecture) return send(res, 404, { error: "That lecture has expired. Add it again." });
+          const picked = Array.isArray(body.topicIds) ? (body.topicIds as unknown[]).map(String) : [];
+          const topics = lecture.outline.topics.filter((t) => picked.length === 0 || picked.includes(t.id));
+          if (topics.length === 0) throw new BadRequest("Pick at least one topic.");
+          material = lecture.material;
+          chunks = lecture.chunks;
+          sourceIds = [...new Set(topics.flatMap((t) => t.sourceIds))];
+        } else {
+          material = toMaterial(body);
+          if (options.demo && !isSample(material, options.sampleTranscript)) {
+            throw new BadRequest("This demo has no AI key, so only the sample lecture works.");
+          }
+          chunks = chunkMaterial(material);
+        }
+        const quiz = await generateQuiz(material, options.llm, { count, types, sourceIds });
+        await store.saveQuiz({ quiz, material, chunks });
         return send(res, 201, publicQuiz(quiz));
       }
 
@@ -75,9 +155,7 @@ export function createApp(options: AppOptions) {
         const answers = (body.answers ?? {}) as Record<string, string | number>;
         const chunks = new Map(entry.chunks.map((c) => [c.id, c]));
         const marks = await Promise.all(
-          entry.quiz.questions.map((q) =>
-            markAnswer(q, answers[q.id] ?? "", chunks.get(q.sourceId), { llm: options.grader, style })
-          )
+          entry.quiz.questions.map((q) => markAnswer(q, answers[q.id] ?? "", chunks.get(q.sourceId), { llm: options.grader, style }))
         );
         const mastery = updateMastery(await store.getMastery(studentId), entry.quiz, marks);
         await store.saveMastery(studentId, mastery);
@@ -90,7 +168,7 @@ export function createApp(options: AppOptions) {
 
       const drillRoute = /^\/api\/quizzes\/([\w-]+)\/drill$/.exec(path);
       if (req.method === "POST" && drillRoute) {
-        if (!limiter.allow(clientIp(req))) return send(res, 429, { error: "Too many quizzes at once. Try again in a minute." });
+        if (!quizLimiter.allow(clientIp(req))) return send(res, 429, { error: "Too many quizzes at once. Try again in a minute." });
         const entry = await store.getQuiz(drillRoute[1]!);
         if (!entry) return send(res, 404, { error: "That quiz has expired. Make a new one." });
         const body = await readJson(req);
@@ -111,18 +189,37 @@ export function createApp(options: AppOptions) {
     } catch (err) {
       if (err instanceof QuizError || err instanceof BadRequest) return send(res, 400, { error: err.message });
       console.error(err);
-      return send(res, 502, { error: "Couldn't make the quiz just now. Try again." });
+      return send(res, 502, { error: "The AI didn't answer just now. Try again." });
     }
   };
 }
 
 class BadRequest extends Error {}
 
+function isSample(material: LectureMaterial, sample: string | undefined): boolean {
+  return !!sample && !!material.transcript && normalize(material.transcript) === normalize(sample);
+}
+
+/** The length of a PCM WAV file in seconds, or null when it isn't one. */
+export function wavSeconds(buf: Buffer): number | null {
+  if (buf.length < 44 || buf.toString("ascii", 0, 4) !== "RIFF" || buf.toString("ascii", 8, 12) !== "WAVE") return null;
+  let offset = 12;
+  let byteRate = 0;
+  while (offset + 8 <= buf.length) {
+    const id = buf.toString("ascii", offset, offset + 4);
+    const size = buf.readUInt32LE(offset + 4);
+    if (id === "fmt ") byteRate = buf.readUInt32LE(offset + 16);
+    if (id === "data") return byteRate > 0 ? Math.min(size, buf.length - offset - 8) / byteRate : null;
+    offset += 8 + size + (size % 2);
+  }
+  return null;
+}
+
 function toMaterial(body: Record<string, unknown>): LectureMaterial {
   const str = (v: unknown) => (typeof v === "string" ? v : undefined);
   const notes = body.notes && typeof body.notes === "object" ? JSON.stringify(body.notes) : str(body.notes);
   const material = { title: str(body.title), notes, transcript: str(body.transcript) };
-  if (!material.notes?.trim() && !material.transcript?.trim()) throw new BadRequest("Send the lecture's notes or transcript.");
+  if (!material.notes?.trim() && !material.transcript?.trim()) throw new BadRequest("Send the lecture's recording, transcript or notes.");
   return material;
 }
 
@@ -131,17 +228,22 @@ function cleanId(value: unknown): string {
   return /^[\w-]{1,64}$/.test(id) ? id : "guest";
 }
 
-async function readJson(req: IncomingMessage): Promise<Record<string, unknown>> {
+async function readBody(req: IncomingMessage, limit: number, tooBig: string): Promise<Buffer> {
   let size = 0;
   const parts: Buffer[] = [];
   for await (const part of req) {
     size += (part as Buffer).length;
-    if (size > MAX_BODY_BYTES) throw new BadRequest("That lecture is too long to send at once.");
+    if (size > limit) throw new BadRequest(tooBig);
     parts.push(part as Buffer);
   }
-  if (parts.length === 0) return {};
+  return Buffer.concat(parts);
+}
+
+async function readJson(req: IncomingMessage): Promise<Record<string, unknown>> {
+  const body = await readBody(req, MAX_JSON_BYTES, "That lecture is too long to send at once.");
+  if (body.length === 0) return {};
   try {
-    const parsed = JSON.parse(Buffer.concat(parts).toString("utf8")) as unknown;
+    const parsed = JSON.parse(body.toString("utf8")) as unknown;
     if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) throw new Error();
     return parsed as Record<string, unknown>;
   } catch {
@@ -160,6 +262,12 @@ const MIME: Record<string, string> = {
   ".css": "text/css; charset=utf-8",
   ".svg": "image/svg+xml",
   ".png": "image/png",
+  ".ico": "image/x-icon",
+  ".mp3": "audio/mpeg",
+  ".m4a": "audio/mp4",
+  ".wav": "audio/wav",
+  ".webm": "audio/webm",
+  ".ogg": "audio/ogg",
 };
 
 async function serveStatic(res: ServerResponse, path: string): Promise<void> {
@@ -168,7 +276,7 @@ async function serveStatic(res: ServerResponse, path: string): Promise<void> {
   if (!file.startsWith(PUBLIC_DIR)) return send(res, 404, { error: "Not found" });
   try {
     const data = await readFile(file);
-    res.writeHead(200, { "content-type": MIME[extname(file)] ?? "application/octet-stream" });
+    res.writeHead(200, { "content-type": MIME[extname(file)] ?? "application/octet-stream", "cache-control": "no-cache" });
     res.end(data);
   } catch {
     send(res, 404, { error: "Not found" });
@@ -202,17 +310,21 @@ class RateLimiter {
 async function main() {
   const apiKey = process.env.OPENROUTER_API_KEY?.trim();
   const port = Number(process.env.PORT) || 3000;
+  const sampleTranscript = await readFile(join(SAMPLES_DIR, "eco101-inflation.transcript.txt"), "utf8");
   let llm: LlmClient;
   let grader: LlmClient | undefined;
   if (apiKey) {
     llm = new OpenRouterClient({ apiKey, model: process.env.LECTURE_QUIZ_MODEL });
     grader = llm;
   } else {
-    const saved = JSON.parse(await readFile(join(SAMPLES_DIR, "eco101-inflation.saved-questions.json"), "utf8"));
-    llm = new ReplayLlm(saved);
+    const questions = JSON.parse(await readFile(join(SAMPLES_DIR, "eco101-inflation.saved-questions.json"), "utf8"));
+    const topics = JSON.parse(await readFile(join(SAMPLES_DIR, "eco101-inflation.saved-topics.json"), "utf8"));
+    llm = new ReplayLlm({ questions, topics });
     console.log("No OPENROUTER_API_KEY set: running in demo mode with the sample lecture.");
   }
-  createServer(createApp({ llm, grader, demo: !apiKey })).listen(port, () => console.log(`Lecture quiz on http://localhost:${port}`));
+  createServer(createApp({ llm, grader, demo: !apiKey, sampleTranscript })).listen(port, () =>
+    console.log(`Lecture quiz on http://localhost:${port}`)
+  );
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) void main();

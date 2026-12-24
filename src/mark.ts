@@ -66,7 +66,7 @@ export async function markAnswer(
         schemaName: "short_answer_mark",
         temperature: 0,
       });
-      let score = [0, 0.5, 1].includes(graded.score) ? graded.score : 0;
+      let score = graded.score >= 0.75 ? 1 : graded.score >= 0.25 ? 0.5 : 0;
       // A guard against answers that talk the grader into full marks: full
       // marks when the answer shares no key point and almost no words with
       // the model answer is held at half.

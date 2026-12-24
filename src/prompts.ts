@@ -139,7 +139,7 @@ export const MARK_SCHEMA = {
   additionalProperties: false,
   required: ["score", "missed_points", "feedback"],
   properties: {
-    score: { type: "number", enum: [0, 0.5, 1] },
+    score: { type: "number", description: "0, 0.5 or 1" },
     missed_points: { type: "array", items: { type: "string" } },
     feedback: { type: "string" },
   },
@@ -157,4 +157,47 @@ export function markUser(input: { prompt: string; modelAnswer: string; keyPoints
     input.answer,
     "-----",
   ].join("\n");
+}
+
+export const TRANSCRIBE_PROMPT = `Transcribe this part of a lecture recording word for word, in the language the speaker uses. Start a new paragraph when the speaker moves to a new point, and begin each paragraph with the time from the start of this part in square brackets, like [2:30]. Leave out filler sounds such as "um" and "uh". If nobody speaks in this part, answer with exactly NO_SPEECH. Answer with the transcript only.`;
+
+export const TOPICS_SYSTEM = `You read a university lecture, given as numbered passages, and list the topics it teaches, so a student can choose what to be quizzed on.
+
+Rules:
+- 3 to 8 topics, in the order the lecture covers them.
+- name: 1 to 4 words a student would recognise, such as "Causes of inflation".
+- summary: one plain sentence saying what the lecture says about it.
+- passage_ids: the ids of every passage that teaches it. Every passage that teaches something belongs to at least one topic. Leave out greetings and class admin.
+- title: a short title for the whole lecture, with the course code if the lecturer says it.
+Only use what the lecture says. Plain English, no markdown.`;
+
+export const TOPICS_SCHEMA = {
+  type: "object",
+  additionalProperties: false,
+  required: ["title", "topics"],
+  properties: {
+    title: { type: "string" },
+    topics: {
+      type: "array",
+      items: {
+        type: "object",
+        additionalProperties: false,
+        required: ["name", "summary", "passage_ids"],
+        properties: {
+          name: { type: "string" },
+          summary: { type: "string" },
+          passage_ids: { type: "array", items: { type: "string" } },
+        },
+      },
+    },
+  },
+} as const;
+
+export function topicsUser(chunks: SourceChunk[]): string {
+  return chunks
+    .map((c) => {
+      const where = c.kind === "transcript" && c.startSeconds !== undefined ? ` (at ${formatClock(c.startSeconds)})` : c.heading ? ` (${c.heading})` : "";
+      return `[${c.id}]${where}\n${c.text}`;
+    })
+    .join("\n\n");
 }

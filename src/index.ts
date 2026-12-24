@@ -7,3 +7,4 @@ export { updateMastery, weakTopics, reviewQuiz, buildDrill, BOX_DAYS, type QuizR
 export { OpenRouterClient, DEFAULT_MODEL, HttpError, type LlmClient, type JsonRequest, type OpenRouterOptions } from "./llm.js";
 export { MemoryStore, type QuizStore, type StoredQuiz } from "./store.js";
 export { publicQuiz } from "./public.js";
+export { extractTopics, joinTranscriptParts, type LectureOutline, type LectureTopic } from "./topics.js";
