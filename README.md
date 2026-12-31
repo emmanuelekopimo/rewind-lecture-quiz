@@ -106,6 +106,10 @@ Everything in this repository was written during ForgeHacks December 2026, start
 
 Much of the code was written with an AI coding assistant (Claude Code) and reviewed by Emmanuel Akpan.
 
+## Contributing
+
+Contributions are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md).
+
 ## Limits
 
 - Questions are only as good as the transcript. Noisy halls and strong accents can lead to transcription mistakes, and a question built on a mistaken passage still passes the quote check.
